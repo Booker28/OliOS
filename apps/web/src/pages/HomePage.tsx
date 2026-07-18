@@ -1,6 +1,6 @@
 import { DoorOpen, Fan, Lightbulb, LockKeyhole, Radio } from "lucide-react";
 import { useState } from "react";
-import { GlassPanel, PageHeader, StatusBadge } from "../components/shared";
+import { DataFreshness, GlassPanel, PageHeader } from "../components/shared";
 import { oliosApi } from "../services/oliosApi";
 import { useApp } from "../state/AppContext";
 
@@ -30,11 +30,7 @@ export function HomePage() {
         eyebrow="Home Assistant"
         title="Smart Home"
         description="Live-Zustand aus Home Assistant. Steuerung wird nur angeboten, wenn passende Entitäten erkannt wurden."
-        actions={
-          <StatusBadge tone={live ? undefined : "warning"}>
-            {live ? `${home.totalEntities ?? "—"} Entitäten live` : "Keine Live-Daten"}
-          </StatusBadge>
-        }
+        actions={<DataFreshness status={home?.status} updatedAt={home?.updatedAt}/>}
       />
       <div className="scene-row">
         <button onClick={() => void turnOffLights()} disabled={!live || !home.activeLights.length || command === "busy"}>
@@ -78,7 +74,15 @@ export function HomePage() {
               <strong>{contact.name}</strong>
               <span>Offen</span>
             </div>
-          )) : <PreparedState icon={Radio} title={live ? "Keine Kontakte offen" : "Kontaktdaten nicht verfügbar"} />}
+          )) : <PreparedState icon={Radio} title={!live ? "Kontaktdaten nicht verfügbar" : home?.mappedContacts.length ? "Alle Kontakte geschlossen" : "Keine Kontakt-Entitäten zugeordnet"} />}
+        </div>
+      </GlassPanel>
+      <GlassPanel eyebrow="Confirmed mapping" title="Presence & Contacts" className="room-panel">
+        <div className="entity-map">
+          <div><span>homeZone</span><strong>{home?.homeZone || "unmapped"}</strong></div>
+          <div><span>peopleHome</span><strong>{home?.peopleHome ?? "—"}</strong></div>
+          <div><span>mappedContacts</span><strong>{home?.mappedContacts.length ?? "—"}</strong></div>
+          <div><span>totalEntities</span><strong>{home?.totalEntities ?? "—"}</strong></div>
         </div>
       </GlassPanel>
     </div>

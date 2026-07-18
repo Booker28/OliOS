@@ -17,7 +17,9 @@ Open the Vite URL shown in Terminal. Turbo starts both `apps/api` and `apps/web`
 
 Home Assistant → OliOS API → normalized services → React UI
 
-Apple Health / iOS Shortcut → `POST /api/health/import` → local file on Mac mini → React UI
+Health Auto Export → authenticated local `POST /api/health/import` → local file on Mac mini → React UI
+
+Automatic Apple Health setup is documented in [`HEALTH_AUTO_EXPORT.md`](./HEALTH_AUTO_EXPORT.md).
 
 ## Home Assistant entity mapping
 

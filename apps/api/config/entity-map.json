@@ -1,12 +1,12 @@
 {
   "homeZone": "zone.zuhause",
   "energy": {
-    "solarPower": [],
-    "homePower": [],
-    "gridPower": [],
-    "batterySoc": [],
-    "batteryPower": [],
+    "solarPower": ["sensor.wechselrichter_wirkleistung"],
+    "homePower": ["sensor.shellypro3em_8813bfe23604_total_active_power"],
+    "gridPower": ["sensor.stromzahler_wirkleistung"],
+    "batterySoc": ["sensor.batterien_batterieladung"],
+    "batteryPower": ["sensor.batterien_lade_entladeleistung"],
     "wallboxPower": [],
-    "dailyYield": []
+    "dailyYield": ["sensor.wechselrichter_tagesertrag"]
   }
 }

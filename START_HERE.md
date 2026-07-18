@@ -13,14 +13,8 @@ The API starts on `127.0.0.1:8787`; Vite normally starts on `5173` or the next f
 
 No energy values are fabricated. Missing or unrecognized sensors appear as `—`.
 
-## Apple Health quick test
+## Automatic Apple Health sync
 
-After OliOS is running, a local import can be tested with:
+Health Auto Export sends scheduled REST API updates directly from the iPhone to an authenticated OliOS listener on the local network. No manual file upload is required.
 
-```bash
-curl -X POST http://127.0.0.1:8787/api/health/import \
-  -H 'Content-Type: application/json' \
-  -d '{"steps":6500,"restingHeartRate":58,"sleepHours":7.2,"activeEnergyKcal":530}'
-```
-
-The real iPhone automation will later send the same fields through an iOS Shortcut or Health export app to the local endpoint.
+See [`HEALTH_AUTO_EXPORT.md`](./HEALTH_AUTO_EXPORT.md) for the endpoint, secret configuration, payload, and iPhone automation steps.

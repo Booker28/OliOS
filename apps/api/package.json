@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch-path=src --watch-path=../../.env.local src/server.mjs",
-    "build": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs",
-    "lint": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs",
-    "typecheck": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs"
+    "build": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs && node --check src/health.mjs",
+    "lint": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs && node --check src/health.mjs",
+    "typecheck": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs && node --check src/health.mjs",
+    "test": "node --test"
   }
 }

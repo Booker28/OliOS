@@ -6,6 +6,7 @@
     "build": "turbo build",
     "dev": "turbo dev",
     "lint": "turbo lint",
+    "test": "turbo test",
     "format": "turbo format",
     "typecheck": "turbo typecheck",
     "clean": "rm -rf node_modules apps/*/node_modules apps/*/dist packages/*/node_modules .turbo apps/*/.turbo packages/*/.turbo"
