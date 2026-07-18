@@ -1,0 +1,12 @@
+{
+  "homeZone": "zone.zuhause",
+  "energy": {
+    "solarPower": [],
+    "homePower": [],
+    "gridPower": [],
+    "batterySoc": [],
+    "batteryPower": [],
+    "wallboxPower": [],
+    "dailyYield": []
+  }
+}

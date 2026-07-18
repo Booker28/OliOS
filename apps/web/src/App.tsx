@@ -1,19 +1,13 @@
-import { Button } from "@workspace/ui/components/button"
+import { AppProvider, useApp } from "./state/AppContext";
+import { Sidebar, MobileDock } from "./components/navigation";
+import { Topbar } from "./components/AppChrome";
+import { CommandPalette, NotificationDrawer } from "./components/Overlays";
+import { OverviewPage } from "./pages/OverviewPage";
+import { EnergyPage } from "./pages/EnergyPage";
+import { SecurityPage } from "./pages/SecurityPage";
+import { HomePage } from "./pages/HomePage";
+import { AIPage, HealthPage, IntegrationsPage, LifePage, MobilityPage, SettingsPage } from "./pages/OtherPages";
 
-export function App() {
-  return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="text-muted-foreground font-mono text-xs">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
-  )
-}
+const pages = { overview: OverviewPage, energy: EnergyPage, security: SecurityPage, home: HomePage, mobility: MobilityPage, health: HealthPage, life: LifePage, ai: AIPage, integrations: IntegrationsPage, settings: SettingsPage };
+function Shell(){const{page}=useApp(); const Page=pages[page]; return <div className="app-shell"><div className="ambient ambient-one"/><div className="ambient ambient-two"/><Sidebar/><main className="workspace"><Topbar/><Page/></main><MobileDock/><CommandPalette/><NotificationDrawer/></div>}
+export default function App(){return <AppProvider><Shell/></AppProvider>}

@@ -1,0 +1,10 @@
+{
+  "name": "OliOS Personal Intelligence",
+  "short_name": "OliOS",
+  "description": "Dein persönliches, privates AI Operating System.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#03080d",
+  "theme_color": "#03080d",
+  "icons": [{ "src": "/olios.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

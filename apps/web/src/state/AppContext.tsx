@@ -1,0 +1,15 @@
+import {createContext,useCallback,useContext,useEffect,useMemo,useState,type ReactNode} from "react";
+import {initialCameras,initialDevices,initialNotifications} from "../data/mockData";
+import {oliosApi} from "../services/oliosApi";
+import type {CameraDevice,DashboardSnapshot,Device,NotificationItem,PageId} from "../types/app";
+interface AppState{page:PageId;setPage:(p:PageId)=>void;dashboard:DashboardSnapshot|null;loading:boolean;apiError:string|null;refresh:()=>Promise<void>;devices:Device[];toggleDevice:(id:string)=>void;cameras:CameraDevice[];toggleCamera:(id:string)=>void;notifications:NotificationItem[];markAllRead:()=>void;commandOpen:boolean;setCommandOpen:(v:boolean)=>void;notificationsOpen:boolean;setNotificationsOpen:(v:boolean)=>void;mobileNavOpen:boolean;setMobileNavOpen:(v:boolean)=>void}
+const Context=createContext<AppState|null>(null);
+export function AppProvider({children}:{children:ReactNode}){
+ const[page,setPageState]=useState<PageId>(()=>(localStorage.getItem("olios-page") as PageId)||"overview");const[dashboard,setDashboard]=useState<DashboardSnapshot|null>(null);const[loading,setLoading]=useState(true);const[apiError,setApiError]=useState<string|null>(null);const[devices,setDevices]=useState(initialDevices);const[cameras,setCameras]=useState(initialCameras);const[notifications,setNotifications]=useState(initialNotifications);const[commandOpen,setCommandOpen]=useState(false);const[notificationsOpen,setNotificationsOpen]=useState(false);const[mobileNavOpen,setMobileNavOpen]=useState(false);
+ const refresh=useCallback(async()=>{try{setApiError(null);setDashboard(await oliosApi.dashboard())}catch(e){setApiError(e instanceof Error?e.message:"OliOS API offline")}finally{setLoading(false)}},[]);
+ useEffect(()=>{void refresh();const timer=window.setInterval(()=>void refresh(),30000);return()=>window.clearInterval(timer)},[refresh]);
+ useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setCommandOpen(true)}if(e.key==="Escape"){setCommandOpen(false);setNotificationsOpen(false);setMobileNavOpen(false)}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[]);
+ const setPage=(p:PageId)=>{setPageState(p);setMobileNavOpen(false);localStorage.setItem("olios-page",p)};const toggleDevice=(id:string)=>setDevices(x=>x.map(d=>d.id===id?{...d,active:!d.active}:d));const toggleCamera=(id:string)=>setCameras(x=>x.map(c=>c.id===id?{...c,armed:!c.armed}:c));const markAllRead=()=>setNotifications(x=>x.map(n=>({...n,unread:false})));
+ const value=useMemo(()=>({page,setPage,dashboard,loading,apiError,refresh,devices,toggleDevice,cameras,toggleCamera,notifications,markAllRead,commandOpen,setCommandOpen,notificationsOpen,setNotificationsOpen,mobileNavOpen,setMobileNavOpen}),[page,dashboard,loading,apiError,refresh,devices,cameras,notifications,commandOpen,notificationsOpen,mobileNavOpen]);return <Context.Provider value={value}>{children}</Context.Provider>
+}
+export function useApp(){const c=useContext(Context);if(!c)throw new Error("useApp must be used inside AppProvider");return c}

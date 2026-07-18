@@ -1,13 +1,14 @@
 {
   "name": "OliOS",
-  "version": "0.0.1",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
     "lint": "turbo lint",
     "format": "turbo format",
-    "typecheck": "turbo typecheck"
+    "typecheck": "turbo typecheck",
+    "clean": "rm -rf node_modules apps/*/node_modules apps/*/dist packages/*/node_modules .turbo apps/*/.turbo packages/*/.turbo"
   },
   "devDependencies": {
     "prettier": "^3.8.3",

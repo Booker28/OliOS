@@ -31,3 +31,20 @@ dist-ssr
 
 # typescript
 *.tsbuildinfo
+# Dependencies
+node_modules/
+
+# Build
+dist/
+coverage/
+.turbo/
+
+# Environment
+.env.local
+
+# Archives
+*.zip
+
+# Logs
+*.log
+logs/

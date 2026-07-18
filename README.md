@@ -1,21 +1,24 @@
-# shadcn/ui monorepo template
+# OliOS v0.7 – Live Core
 
-This is a Vite monorepo template with shadcn/ui.
+OliOS is a local personal Life OS. The React UI never talks directly to Home Assistant. The local OliOS API on the Mac mini owns tokens, connectors, normalization and recommendations.
 
-## Adding components
-
-To add components to your app, run the following command at the root of your `web` app:
+## Start
 
 ```bash
-pnpm dlx shadcn@latest add button -c apps/web
+npm ci
+cp .env.example .env.local
+# Add HA_TOKEN to .env.local
+npm run dev
 ```
 
-This will place the ui components in the `packages/ui/src/components` directory.
+Open the Vite URL shown in Terminal. Turbo starts both `apps/api` and `apps/web`.
 
-## Using components
+## Data flow
 
-To use the components in your app, import them from the `ui` package.
+Home Assistant → OliOS API → normalized services → React UI
 
-```tsx
-import { Button } from "@workspace/ui/components/button";
-```
+Apple Health / iOS Shortcut → `POST /api/health/import` → local file on Mac mini → React UI
+
+## Home Assistant entity mapping
+
+Automatic detection is enabled. For sensors not recognized, add exact entity IDs to `apps/api/config/entity-map.json`. The correct home zone is `zone.zuhause`.
