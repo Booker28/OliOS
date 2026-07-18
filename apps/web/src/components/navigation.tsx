@@ -10,7 +10,7 @@ export const navItems: NavItem[] = [
   { id: "mobility", label: "Mobility", icon: Car },
   { id: "health", label: "Health", icon: HeartPulse },
   { id: "life", label: "Life", icon: CalendarDays },
-  { id: "ai", label: "Oli AI", icon: Bot },
+  { id: "ai", label: "NOVA", icon: Bot },
   { id: "integrations", label: "Integrations", icon: Gauge },
 ];
 
@@ -21,7 +21,7 @@ export function Sidebar() {
     <aside className={`sidebar ${mobileNavOpen ? "mobile-open" : ""}`}>
       <button className="brand" onClick={() => setPage("overview")}><div className="brand-mark"><Sparkles size={19} /></div><div><strong>OliOS</strong><span>Personal Intelligence</span></div></button>
       <nav>{navItems.map(({ id, label, icon: Icon }) => <button key={id} className={page === id ? "nav-item active" : "nav-item"} onClick={() => setPage(id)}><Icon size={18} /><span>{label}</span></button>)}</nav>
-      <div className="sidebar-bottom"><button className="ai-status" onClick={() => setPage("ai")}><div className="small-orb"><Bot size={18} /></div><div><strong>Oli AI</strong><span><i /> Prepared · Local</span></div></button><button className={page === "settings" ? "nav-item active" : "nav-item"} onClick={() => setPage("settings")}><Settings size={18} /><span>Settings</span></button></div>
+      <div className="sidebar-bottom"><button className="ai-status" onClick={() => setPage("ai")}><div className="small-orb"><Bot size={18} /></div><div><strong>NOVA</strong><span><i /> Prepared · Local</span></div></button><button className={page === "settings" ? "nav-item active" : "nav-item"} onClick={() => setPage("settings")}><Settings size={18} /><span>Settings</span></button></div>
     </aside>
   </>;
 }

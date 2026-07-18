@@ -47,7 +47,7 @@ export function Sidebar() {
       <div className="sidebar-bottom">
         <div className="ai-status">
           <div className="small-orb"><Bot size={18} /></div>
-          <div><strong>Oli AI</strong><span><i /> Online</span></div>
+          <div><strong>NOVA</strong><span><i /> Prepared</span></div>
         </div>
         <button className="nav-item"><Settings size={18} /><span>Settings</span></button>
       </div>

@@ -8,7 +8,7 @@ export function AIOrb() {
       <div className="ai-orb">
         <div className="orb-core"><Sparkles size={34} /></div>
       </div>
-      <div className="orb-caption"><strong>Oli AI</strong><span>Listening · Ready</span></div>
+      <div className="orb-caption"><strong>NOVA</strong><span>Idle · Local</span></div>
     </div>
   );
 }

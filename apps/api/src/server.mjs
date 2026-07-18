@@ -6,6 +6,8 @@ import QRCode from "qrcode";
 import { buildBriefing, buildRecommendations } from "./intelligence.mjs";
 import { authorizedHealthImport, HealthValidationError, healthSnapshot, mergeHealthImports, normalizeHealthImport, unavailableHealthSnapshot } from "./health.mjs";
 import { buildHealthAutoExportDeepLink, buildSafeOnboardingConfig, detectLanIpv4 } from "./health-onboarding.mjs";
+import { buildNovaContext, createNovaTools, NOVA_TOOL_DEFINITIONS, readNovaConfig, safeNovaConfig } from "./nova/index.mjs";
+import { CommuteService, GoogleRoutesProvider, safePlaces, selectCommuteDirection } from "./commute.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 async function loadLocalEnv(){
@@ -17,10 +19,15 @@ const { HomeAssistantConnector, homeAssistantDataStatus, mapCalendar, mapHomeAss
 const dataDir = path.resolve(here, "../data");
 const healthPath = path.join(dataDir, "health-latest.json");
 const healthOnboardingPath = path.join(dataDir, "health-onboarding.json");
+const placesPath = path.join(dataDir, "places.json");
+const commuteCachePath = path.join(dataDir, "commute-cache.json");
 const PORT = Number(process.env.OLIOS_API_PORT || 8787);
 const HEALTH_IMPORT_HOST = process.env.HEALTH_IMPORT_HOST || "0.0.0.0";
 const HEALTH_IMPORT_PORT = Number(process.env.HEALTH_IMPORT_PORT || 8788);
 const HEALTH_IMPORT_TOKEN = process.env.HEALTH_IMPORT_TOKEN || "";
+const novaConfig = readNovaConfig(process.env);
+const configuredCommuteRefresh = Number(process.env.COMMUTE_REFRESH_MINUTES||15);
+const COMMUTE_REFRESH_MINUTES = Number.isFinite(configuredCommuteRefresh)?Math.max(1,configuredCommuteRefresh):15;
 await fs.mkdir(dataDir,{recursive:true});
 const ha = new HomeAssistantConnector({ url: process.env.HA_URL, token: process.env.HA_TOKEN });
 let cache = { at:0, states:null, error:null, lastSuccessAt:0 };
@@ -34,6 +41,26 @@ async function haSnapshot(){
 async function health(){
   try { return healthSnapshot(JSON.parse(await fs.readFile(healthPath,"utf8"))); }
   catch { return unavailableHealthSnapshot(); }
+}
+async function places(){
+  let local={};try{local=JSON.parse(await fs.readFile(placesPath,"utf8"))}catch{}
+  return {
+    home:{address:local.homeAddress||process.env.HOME_ADDRESS||null,broadArea:local.homeArea||process.env.HOME_AREA||null},
+    work:{address:local.workAddress||process.env.WORK_ADDRESS||null,broadArea:local.workArea||process.env.WORK_AREA||null},
+  };
+}
+const commuteService=new CommuteService({
+  refreshMs:COMMUTE_REFRESH_MINUTES*60_000,
+  loadCache:async()=>{try{return JSON.parse(await fs.readFile(commuteCachePath,"utf8"))}catch{return {}}},
+  saveCache:async(cache)=>fs.writeFile(commuteCachePath,JSON.stringify(cache,null,2),{mode:0o600}),
+});
+async function commute(){
+  const protectedPlaces=await places();
+  const providerName=(process.env.COMMUTE_PROVIDER||"").toLowerCase();
+  const provider=providerName==="google"||providerName==="google_routes"?new GoogleRoutesProvider({apiKey:process.env.GOOGLE_MAPS_API_KEY}):null;
+  const homeToWork=await commuteService.snapshot({direction:"home_to_work",provider,places:protectedPlaces});
+  const workToHome=await commuteService.snapshot({direction:"work_to_home",provider,places:protectedPlaces});
+  return {places:safePlaces(protectedPlaces),provider:{configured:Boolean(provider?.configured),name:provider?"google_routes":providerName||null},refreshMinutes:COMMUTE_REFRESH_MINUTES,defaultDirection:selectCommuteDirection(),routes:{home_to_work:homeToWork,work_to_home:workToHome}};
 }
 const homeAssistantAddress=(()=>{try{return new URL(process.env.HA_URL).hostname}catch{return null}})();
 async function healthOnboardingNetwork(){
@@ -70,13 +97,22 @@ async function snapshot(){
   const home=states?mapHomeState(states,map,haData):{status:"offline",source:"Home Assistant",updatedAt:null,peopleHome:null,homeZone:map.homeZone||"zone.zuhause",activeLights:[],openContacts:[],mappedContacts:[],unavailableEntities:null,totalEntities:null,error:cache.error||"Not configured"};
   const vehicle=states?mapVehicle(states,map,haData):{status:"offline",source:"Home Assistant",updatedAt:null,batteryPercent:null,electricRangeKm:null,odometerKm:null,chargingStatus:null,charging:false,chargingPowerKw:null,remainingChargingMinutes:null,cableConnected:null,lockState:null,doorsOpen:null,windowsOpen:null,climateState:null,locationAvailable:false,entities:{},error:cache.error||"Not configured"};
   if(cache.error){energy.error=cache.error;home.error=cache.error;vehicle.error=cache.error}
-  const calendar=states?mapCalendar(states):[]; const w=await weather(); const h=await health(); const recommendations=buildRecommendations({energy,home,weather:w,health:h});
-  return {energy,home,vehicle,calendar,weather:w,health:h,recommendations,briefing:buildBriefing({energy,home,weather:w,calendar,recommendations})};
+  const calendar=states?mapCalendar(states):[]; const [w,h,c]=await Promise.all([weather(),health(),commute()]); const recommendations=buildRecommendations({energy,home,weather:w,health:h});
+  return {energy,home,vehicle,calendar,weather:w,health:h,commute:c,recommendations,briefing:buildBriefing({energy,home,weather:w,calendar,recommendations})};
 }
+async function novaContext(){
+  const current=await snapshot();
+  return buildNovaContext({...current,localTime:new Date()});
+}
+const novaTools=createNovaTools({getContext:novaContext});
 const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url||"/",`http://${req.headers.host||"localhost"}`);
-    if(url.pathname==="/api/status") return json(res,200,{status:"online",version:"0.7.0",homeAssistant:{configured:ha.configured,connected:Boolean(cache.states)&&!cache.error,dataStatus:homeAssistantDataStatus(cache),updatedAt:cache.lastSuccessAt?new Date(cache.lastSuccessAt).toISOString():null,error:cache.error},appleHealth:(await health()).status,time:new Date().toISOString()});
+    if(url.pathname==="/api/status") return json(res,200,{status:"online",version:"0.7.0",homeAssistant:{configured:ha.configured,connected:Boolean(cache.states)&&!cache.error,dataStatus:homeAssistantDataStatus(cache),updatedAt:cache.lastSuccessAt?new Date(cache.lastSuccessAt).toISOString():null,error:cache.error},appleHealth:(await health()).status,nova:safeNovaConfig(novaConfig),time:new Date().toISOString()});
+    if(url.pathname==="/api/nova/status") return json(res,200,{...safeNovaConfig(novaConfig),tools:NOVA_TOOL_DEFINITIONS.map(({name,access})=>({name,access}))});
+    if(url.pathname==="/api/places"&&req.method==="GET")return json(res,200,safePlaces(await places()));
+    if(url.pathname==="/api/places"&&req.method==="POST"){const data=await body(req);const current=await places();const next={homeAddress:typeof data.homeAddress==="string"?data.homeAddress.trim():current.home.address,workAddress:typeof data.workAddress==="string"?data.workAddress.trim():current.work.address,homeArea:typeof data.homeArea==="string"?data.homeArea.trim():current.home.broadArea,workArea:typeof data.workArea==="string"?data.workArea.trim():current.work.broadArea};await fs.writeFile(placesPath,JSON.stringify(next,null,2),{mode:0o600});await fs.writeFile(commuteCachePath,"{}\n",{mode:0o600});return json(res,200,safePlaces(await places()))}
+    if(url.pathname==="/api/commute")return json(res,200,await commute());
     if(url.pathname==="/api/dashboard") return json(res,200,await snapshot());
     if(url.pathname==="/api/energy") return json(res,200,(await snapshot()).energy);
     if(url.pathname==="/api/home") return json(res,200,(await snapshot()).home);

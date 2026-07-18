@@ -1,4 +1,4 @@
-import { BatteryCharging, CloudSun, Cpu, HeartPulse, Home, Lightbulb, ShieldCheck, Sun, Thermometer, Wifi, WifiOff, Zap } from "lucide-react";
+import { BatteryCharging, Car, CloudSun, Cpu, HeartPulse, Home, Lightbulb, ShieldCheck, Sun, Thermometer, Wifi, WifiOff, Zap } from "lucide-react";
 import { AIConsole, AIOrb } from "../components/AIExperience";
 import { DataFreshness, GlassPanel } from "../components/shared";
 import { oliosApi } from "../services/oliosApi";
@@ -12,6 +12,8 @@ export function OverviewPage() {
   const energy = dashboard?.energy;
   const home = dashboard?.home;
   const weather = dashboard?.weather;
+  const commute=dashboard?.commute;
+  const route=commute?.routes[commute.defaultDirection];
   const recommendations = dashboard?.recommendations || [];
   const date = new Intl.DateTimeFormat("de-DE",{weekday:"long",day:"2-digit",month:"long",year:"numeric"}).format(new Date());
   const turnOffLights = async () => {
@@ -42,6 +44,10 @@ export function OverviewPage() {
       <GlassPanel eyebrow={weather?.status === "live" ? "Moosinning · live" : "Moosinning · offline"} title="Weather" className="weather">
         <div><CloudSun size={42}/><strong>{weather?.temperature == null ? "—" : `${Math.round(weather.temperature)}°`}</strong></div>
         <span>{weatherText(weather?.weatherCode ?? null)} · {weather?.max == null ? "—" : `${Math.round(weather.max)}°`} / {weather?.min == null ? "—" : `${Math.round(weather.min)}°`} · Regen {weather?.precipitationProbability ?? "—"}%</span>
+      </GlassPanel>
+      <GlassPanel eyebrow={`${route?.freshness||"unavailable"} · ${route?.updatedAt?new Date(route.updatedAt).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):"—"}`} title="Commute" className="commute-card">
+        <div><Car/><span>{commute?.defaultDirection==="work_to_home"?"Nach Hause":"Zur Arbeit"}</span><strong>{route?.currentDurationMinutes==null?"—":`${route.currentDurationMinutes} min`}</strong></div>
+        <p>{route?.trafficState==="unavailable"?"Keine Routendaten":`${route?.trafficState} · ${route?.delayMinutes||0} min Verzögerung${route?.distanceKm==null?"":` · ${route.distanceKm} km`}`}</p>
       </GlassPanel>
       <GlassPanel eyebrow="Control" title="Quick Actions" className="quick">
         <div className="quick-grid">
