@@ -4,6 +4,16 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const configPath = path.resolve(here, "../config/entity-map.json");
+const safeRequestUrl = (url) => `${url.origin}${url.pathname}`;
+
+function homeAssistantRequestError(error, requestUrl, signal) {
+  const timedOut = signal.aborted && signal.reason?.name === "TimeoutError";
+  const code = error?.cause?.code || error?.code;
+  const reason = timedOut ? "timed out after 8000 ms" : code ? `failed (${code})` : `failed (${error?.name || "unknown error"})`;
+  const wrapped = new Error(`Home Assistant request ${reason}: ${safeRequestUrl(requestUrl)}`, { cause: error });
+  if (code) wrapped.code = code;
+  return wrapped;
+}
 
 export async function readEntityMap() {
   try { return JSON.parse(await fs.readFile(configPath, "utf8")); }
@@ -11,20 +21,30 @@ export async function readEntityMap() {
 }
 
 export class HomeAssistantConnector {
-  constructor() {
-    this.url = (process.env.HA_URL || "http://homeassistant.local:8123").replace(/\/$/, "");
-    this.token = process.env.HA_TOKEN || "";
+  constructor({ url = process.env.HA_URL, token = process.env.HA_TOKEN } = {}) {
+    this.url = (url || "http://homeassistant.local:8123").replace(/\/$/, "");
+    this.token = token || "";
   }
   get configured() { return Boolean(this.url && this.token); }
   async request(pathname, init = {}) {
     if (!this.configured) throw new Error("Home Assistant token is not configured");
-    const response = await fetch(`${this.url}${pathname}`, {
-      ...init,
-      headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json", ...(init.headers || {}) },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) throw new Error(`Home Assistant ${response.status}`);
-    return response.json();
+    let requestUrl;
+    try { requestUrl = new URL(pathname, `${this.url}/`); }
+    catch (error) { throw new Error("Home Assistant URL is invalid; expected an absolute http:// or https:// URL", { cause: error }); }
+    const signal = AbortSignal.timeout(8000);
+    let response;
+    try {
+      response = await fetch(requestUrl, {
+        ...init,
+        headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json", ...(init.headers || {}) },
+        signal,
+      });
+    } catch (error) {
+      throw homeAssistantRequestError(error, requestUrl, signal);
+    }
+    if (!response.ok) throw new Error(`Home Assistant HTTP ${response.status}: ${safeRequestUrl(requestUrl)}`);
+    try { return await response.json(); }
+    catch (error) { throw new Error(`Home Assistant returned invalid JSON: ${safeRequestUrl(requestUrl)}`, { cause: error }); }
   }
   async states() { return this.request("/api/states"); }
   async status() { return this.request("/api/"); }

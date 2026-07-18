@@ -5,6 +5,5 @@ export const oliosApi={
   dashboard:()=>request<DashboardSnapshot>("/api/dashboard"),
   status:()=>request<{status:string;version:string;homeAssistant:{configured:boolean;connected:boolean;error?:string};appleHealth:string;time:string}>("/api/status"),
   health:()=>request<HealthSnapshot>("/api/health"),
-  callHomeService:(domain:string,service:string,data:Record<string,unknown>)=>request("/api/home/service",{method:"POST",body:JSON.stringify({domain,service,data})}),
-  async sendCommand(command:string){return {answer:`„${command}“ ist angekommen. Der nächste Schritt koppelt diesen Dialog mit dem lokalen AI-Core.`}}
+  callHomeService:(domain:string,service:string,data:Record<string,unknown>)=>request("/api/home/service",{method:"POST",body:JSON.stringify({domain,service,data})})
 };

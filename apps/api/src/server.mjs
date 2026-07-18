@@ -2,7 +2,6 @@ import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { HomeAssistantConnector, mapCalendar, mapHomeAssistant, mapHomeState, readEntityMap } from "./connectors.mjs";
 import { buildBriefing, buildRecommendations } from "./intelligence.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -11,11 +10,12 @@ async function loadLocalEnv(){
   for(const file of candidates){try{const text=await fs.readFile(file,"utf8");for(const line of text.split(/\r?\n/)){const trimmed=line.trim();if(!trimmed||trimmed.startsWith("#"))continue;const index=trimmed.indexOf("=");if(index<1)continue;const key=trimmed.slice(0,index).trim();const value=trimmed.slice(index+1).trim().replace(/^['"]|['"]$/g,"");if(!process.env[key])process.env[key]=value;}break}catch{}}
 }
 await loadLocalEnv();
+const { HomeAssistantConnector, mapCalendar, mapHomeAssistant, mapHomeState, readEntityMap } = await import("./connectors.mjs");
 const dataDir = path.resolve(here, "../data");
 const healthPath = path.join(dataDir, "health-latest.json");
 const PORT = Number(process.env.OLIOS_API_PORT || 8787);
 await fs.mkdir(dataDir,{recursive:true});
-const ha = new HomeAssistantConnector();
+const ha = new HomeAssistantConnector({ url: process.env.HA_URL, token: process.env.HA_TOKEN });
 let cache = { at:0, states:null, error:null };
 
 async function haStates(){
