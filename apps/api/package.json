@@ -5,9 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch-path=src --watch-path=../../.env.local src/server.mjs",
-    "build": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs && node --check src/health.mjs",
-    "lint": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs && node --check src/health.mjs",
-    "typecheck": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs && node --check src/health.mjs",
-    "test": "node --test"
+    "build": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs && node --check src/health.mjs && node --check src/health-onboarding.mjs && node --check scripts/health-token.mjs",
+    "lint": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs && node --check src/health.mjs && node --check src/health-onboarding.mjs && node --check scripts/health-token.mjs",
+    "typecheck": "node --check src/server.mjs && node --check src/connectors.mjs && node --check src/intelligence.mjs && node --check src/health.mjs && node --check src/health-onboarding.mjs && node --check scripts/health-token.mjs",
+    "test": "node --test",
+    "health:token": "node scripts/health-token.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
   }
 }

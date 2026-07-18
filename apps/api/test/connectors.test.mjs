@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { homeAssistantDataStatus, mapHomeAssistant, mapHomeState } from "../src/connectors.mjs";
+import { homeAssistantDataStatus, mapHomeAssistant, mapHomeState, mapVehicle } from "../src/connectors.mjs";
 
 const entity = (entity_id, state, friendly_name, unit_of_measurement, device_class) => ({
   entity_id,
@@ -71,4 +71,51 @@ test("classifies Home Assistant cache as live, stale, or offline", () => {
   assert.equal(homeAssistantDataStatus({states:[],lastSuccessAt:90_000,error:null},now), "live");
   assert.equal(homeAssistantDataStatus({states:[],lastSuccessAt:90_000,error:"fetch failed"},now), "stale");
   assert.equal(homeAssistantDataStatus({states:[],lastSuccessAt:1,error:null},now), "stale");
+});
+
+const vehicleMap = {vehicle:{
+  batterySoc:["sensor.audi_battery"], electricRange:["sensor.audi_range"], odometer:["sensor.audi_odometer"],
+  chargingStatus:["sensor.audi_charging_status"], charging:["binary_sensor.audi_charging"], chargingPower:["sensor.audi_charging_power"],
+  chargingCable:["binary_sensor.audi_cable"], lockState:["lock.audi"], doorsOpen:["binary_sensor.audi_doors"],
+  windowsOpen:["binary_sensor.audi_windows"], climateState:["climate.audi"], connectionStatus:["binary_sensor.audi_connection"],
+  lastUpdate:["sensor.audi_last_update"], location:["device_tracker.audi"],
+}};
+
+test("maps only exact configured Audi entities and never exposes location", () => {
+  const states=[
+    entity("sensor.audi_battery",64,"Battery","%","battery"),
+    entity("sensor.other_vehicle_battery",99,"Wrong battery","%","battery"),
+    entity("sensor.audi_range",384,"Range","km"),
+    entity("sensor.audi_odometer",18266,"Odometer","km"),
+    entity("sensor.audi_charging_status","notReadyForCharging","Charging"),
+    entity("binary_sensor.audi_charging","off","Charging"),
+    entity("sensor.audi_charging_power",0,"Power","kW"),
+    entity("binary_sensor.audi_cable","off","Cable"),
+    entity("lock.audi","locked","Lock"),
+    entity("binary_sensor.audi_doors","off","Doors"),
+    entity("binary_sensor.audi_windows","off","Windows"),
+    entity("climate.audi","off","Climate"),
+    entity("binary_sensor.audi_connection","standby","Connection"),
+    entity("sensor.audi_last_update","2026-07-18T18:00:00.000Z","Updated"),
+    entity("device_tracker.audi","home","Location"),
+  ];
+  const result=mapVehicle(states,vehicleMap,{status:"live"},Date.parse("2026-07-18T19:00:00.000Z"));
+  assert.equal(result.status,"live");
+  assert.equal(result.batteryPercent,64);
+  assert.equal(result.electricRangeKm,384);
+  assert.equal(result.odometerKm,18266);
+  assert.equal(result.charging,false);
+  assert.equal(result.lockState,"locked");
+  assert.equal(result.locationAvailable,true);
+  assert.equal("location" in result,false);
+  assert.equal(JSON.stringify(result).includes("\"home\""),false);
+});
+
+test("classifies vehicle data as stale or offline without inventing values", () => {
+  const old=[entity("binary_sensor.audi_connection","online"),entity("sensor.audi_last_update","2026-07-18T10:00:00.000Z")];
+  assert.equal(mapVehicle(old,vehicleMap,{status:"live"},Date.parse("2026-07-18T19:00:00.000Z")).status,"stale");
+  const offline=mapVehicle([],vehicleMap,{status:"offline"},Date.parse("2026-07-18T19:00:00.000Z"));
+  assert.equal(offline.status,"offline");
+  assert.equal(offline.batteryPercent,null);
+  assert.equal(offline.remainingChargingMinutes,null);
 });

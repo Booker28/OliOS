@@ -85,7 +85,7 @@ const haeTimestamp = (payload) => {
 function normalizeHealthAutoExport(input, now) {
   const metrics = Array.isArray(input.data?.metrics) ? input.data.metrics : [];
   const exportedWorkouts = Array.isArray(input.data?.workouts) ? input.data.workouts : [];
-  return normalizeHealthImport({
+  const normalized=normalizeHealthImport({
     source: "Health Auto Export",
     sampleAt: haeTimestamp(input),
     steps: sumMetric(metrics, "step_count"),
@@ -101,6 +101,8 @@ function normalizeHealthAutoExport(input, now) {
       activeEnergyKcal: workout.activeEnergyBurned?.qty ?? workout.activeEnergy?.qty ?? null,
     })),
   }, now);
+  normalized.importKinds=[...(metrics.length?["metrics"]:[]),...(exportedWorkouts.length?["workouts"]:[])];
+  return normalized;
 }
 
 export function normalizeHealthImport(input, now = new Date()) {
@@ -120,19 +122,27 @@ export function normalizeHealthImport(input, now = new Date()) {
     weightKg: numberField(input, "weightKg", 20, 500),
     workouts: workouts(input.workouts),
   };
+  const hasMetrics=["steps","restingHeartRate","sleepHours","activeEnergyKcal","weightKg"].some((key)=>normalized[key]!==null);
+  normalized.importKinds=Array.isArray(input.importKinds)?input.importKinds:[...(hasMetrics?["metrics"]:[]),...(normalized.workouts.length?["workouts"]:[])];
   const hasData = ["steps", "restingHeartRate", "sleepHours", "activeEnergyKcal", "weightKg"].some((key) => normalized[key] !== null) || normalized.workouts.length > 0;
   if (!hasData) throw new HealthValidationError("Health import must include at least one supported metric or workout");
   return normalized;
 }
 
 export function mergeHealthImports(previous, incoming) {
-  if (!previous) return incoming;
   const merged = {...incoming};
-  for (const key of ["steps", "restingHeartRate", "sleepHours", "activeEnergyKcal", "weightKg"]) {
-    if (merged[key] === null) merged[key] = previous[key] ?? null;
+  if (previous) {
+    for (const key of ["steps", "restingHeartRate", "sleepHours", "activeEnergyKcal", "weightKg"]) {
+      if (merged[key] === null) merged[key] = previous[key] ?? null;
+    }
+    if (!merged.sampleAt) merged.sampleAt = previous.sampleAt || null;
+    if (!merged.workouts.length) merged.workouts = Array.isArray(previous.workouts) ? previous.workouts : [];
   }
-  if (!merged.sampleAt) merged.sampleAt = previous.sampleAt || null;
-  if (!merged.workouts.length) merged.workouts = Array.isArray(previous.workouts) ? previous.workouts : [];
+  merged.sync={...(previous?.sync||{})};
+  for(const kind of incoming.importKinds||[]){
+    if(["metrics","workouts"].includes(kind))merged.sync[kind]={status:"valid",updatedAt:incoming.updatedAt,sampleAt:incoming.sampleAt||null};
+  }
+  delete merged.importKinds;
   return merged;
 }
 
@@ -144,6 +154,7 @@ export function healthSnapshot(raw, now = Date.now(), staleAfterMs = 36 * 60 * 6
     status: importedAt && now - importedAt <= staleAfterMs ? "imported" : "stale",
     updatedAt,
     workouts: Array.isArray(raw?.workouts) ? raw.workouts : [],
+    sync: raw?.sync || {metrics:null,workouts:null},
   };
 }
 
@@ -159,5 +170,6 @@ export function unavailableHealthSnapshot() {
     activeEnergyKcal: null,
     weightKg: null,
     workouts: [],
+    sync: {metrics:null,workouts:null},
   };
 }

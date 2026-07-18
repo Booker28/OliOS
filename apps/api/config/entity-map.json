@@ -8,5 +8,21 @@
     "batteryPower": ["sensor.batterien_lade_entladeleistung"],
     "wallboxPower": [],
     "dailyYield": ["sensor.wechselrichter_tagesertrag"]
+  },
+  "vehicle": {
+    "batterySoc": ["sensor.einfahrt_audi_q6_etron_akkustand"],
+    "electricRange": ["sensor.einfahrt_audi_q6_etron_elektrische_reichweite"],
+    "odometer": ["sensor.einfahrt_audi_q6_etron_kilometerstand"],
+    "chargingStatus": ["sensor.einfahrt_audi_q6_etron_ladestatus"],
+    "charging": ["binary_sensor.einfahrt_audi_q6_etron_wird_geladen"],
+    "chargingPower": ["sensor.einfahrt_audi_q6_etron_ladeleistung"],
+    "chargingCable": ["binary_sensor.einfahrt_audi_q6_etron_ladekabel_angeschlossen"],
+    "lockState": ["lock.einfahrt_audi_q6_etron_zentralverriegelung"],
+    "doorsOpen": ["binary_sensor.einfahrt_audi_q6_etron_turen_offen"],
+    "windowsOpen": ["binary_sensor.einfahrt_audi_q6_etron_fenster_offen"],
+    "climateState": ["climate.einfahrt_audi_q6_etron_standklimatisierung"],
+    "lastUpdate": ["sensor.einfahrt_audi_q6_etron_letzte_aktualisierung"],
+    "connectionStatus": ["sensor.einfahrt_audi_q6_etron_verbindungsstatus"],
+    "location": ["device_tracker.einfahrt_audi_q6_etron_position"]
   }
 }

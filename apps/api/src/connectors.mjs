@@ -108,6 +108,38 @@ export function homeAssistantDataStatus(cache, now = Date.now(), staleAfterMs = 
   return "live";
 }
 
+const entityText = (entity) => !entity || ["unknown","unavailable"].includes(entity.state) ? null : entity.state;
+const entityBoolean = (entity) => entityText(entity) === null ? null : entity.state === "on";
+
+export function mapVehicle(states, map, meta = {}, now = Date.now(), staleAfterMs = 6 * 60 * 60 * 1000) {
+  const configured=map.vehicle || {};
+  const entities=Object.fromEntries(Object.entries(configured).map(([key,ids])=>[key,explicit(states,ids)]));
+  const vehicleUpdatedAt=entityText(entities.lastUpdate);
+  const vehicleUpdatedMs=vehicleUpdatedAt?new Date(vehicleUpdatedAt).getTime():0;
+  const connectionState=entityText(entities.connectionStatus);
+  const baseStatus=meta.status || "live";
+  const status=baseStatus!=="live"?baseStatus:connectionState===null||(vehicleUpdatedMs&&now-vehicleUpdatedMs>staleAfterMs)?"stale":"live";
+  return {
+    status,
+    source:"Home Assistant · Audi",
+    updatedAt:vehicleUpdatedMs?new Date(vehicleUpdatedMs).toISOString():meta.updatedAt||null,
+    batteryPercent:numeric(entities.batterySoc),
+    electricRangeKm:numeric(entities.electricRange),
+    odometerKm:numeric(entities.odometer),
+    chargingStatus:entityText(entities.chargingStatus),
+    charging:entityBoolean(entities.charging),
+    chargingPowerKw:toKw(entities.chargingPower),
+    remainingChargingMinutes:null,
+    cableConnected:entityBoolean(entities.chargingCable),
+    lockState:entityText(entities.lockState),
+    doorsOpen:entityBoolean(entities.doorsOpen),
+    windowsOpen:entityBoolean(entities.windowsOpen),
+    climateState:entityText(entities.climateState),
+    locationAvailable:Boolean(entityText(entities.location)),
+    entities:Object.fromEntries(Object.entries(entities).map(([key,entity])=>[key,entity?.entity_id||null])),
+  };
+}
+
 export function mapCalendar(states) {
   return states.filter((e)=>e.entity_id.startsWith("calendar.") && e.state === "on").map((e)=>({ id:e.entity_id, title:e.attributes?.message || e.attributes?.friendly_name || e.entity_id, start:e.attributes?.start_time || null, end:e.attributes?.end_time || null, location:e.attributes?.location || null })).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
 }

@@ -28,10 +28,13 @@ test("normalizes native Health Auto Export metrics and workouts", () => {
 test("merges separate metrics and workout automations", () => {
   const metrics = normalizeHealthImport({steps:6500,activeEnergyKcal:300},now);
   const workout = normalizeHealthImport({workouts:[{type:"Cycling",durationMinutes:45}]},new Date("2026-07-18T19:00:00.000Z"));
-  const merged = mergeHealthImports(metrics,workout);
+  const firstImport = mergeHealthImports(null,metrics);
+  const merged = mergeHealthImports(firstImport,workout);
   assert.equal(merged.steps,6500);
   assert.equal(merged.workouts.length,1);
   assert.equal(merged.updatedAt,"2026-07-18T19:00:00.000Z");
+  assert.equal(merged.sync.metrics.updatedAt,"2026-07-18T18:00:00.000Z");
+  assert.equal(merged.sync.workouts.updatedAt,"2026-07-18T19:00:00.000Z");
 });
 
 test("classifies imported health snapshots as imported or stale", () => {
